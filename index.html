@@ -95,11 +95,15 @@
 
   .brand .logo { display:block; width:100%; max-width:360px; height:auto; margin:0 auto; }
   .hello { font-weight:700; margin:0 0 12px; text-align:center; }
+  .big-btn { padding:20px; font-size:1.2rem; font-weight:800; border-radius:16px; box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 25%,transparent); }
+  .big-btn.accent2 { box-shadow:0 4px 14px color-mix(in srgb,var(--accent2) 28%,transparent); }
   .pt-hero { display:flex; align-items:baseline; justify-content:center; gap:5px; margin:4px 0 2px; }
   .pt-big { font-size:2.6rem; font-weight:800; color:var(--accent); font-variant-numeric:tabular-nums; line-height:1; }
   .pt-unit { color:var(--muted); font-weight:700; }
   .pt-breakdown { text-align:center; color:var(--muted); font-size:.74rem; margin-bottom:12px; }
   .gacha-result { text-align:center; font-weight:800; color:var(--gold); margin:10px 0; font-size:1.3rem; min-height:1.4em; }
+  .ring-rainbow { animation:hueSpin 3s linear infinite; }
+  @keyframes hueSpin { to { filter:hue-rotate(360deg); } }
   /* ホーム強化 */
   .pt-big { text-shadow:0 2px 10px color-mix(in srgb,var(--accent) 25%,transparent); }
   #bonusBtn:not(:disabled) { animation:bonusPulse 1.6s ease-in-out infinite; background:linear-gradient(135deg,#f6a94b,#e8762f); }
@@ -199,8 +203,8 @@
         <div id="gachaResult" class="gacha-result" hidden></div>
         <button id="rankBtn" class="accent2" style="margin-top:10px">🏆 ランキング</button>
         <hr>
-        <button id="homeSoloBtn">🎯 ひとりで</button>
-        <button id="homeVsBtn" class="accent2" style="margin-top:10px">⚔️ 対戦</button>
+        <button id="homeSoloBtn" class="big-btn">🎯 ひとりで</button>
+        <button id="homeVsBtn" class="accent2 big-btn" style="margin-top:12px">⚔️ 対戦</button>
         <button id="myPageBtn" class="sub" style="margin-top:10px">📊 記録を見る</button>
         <button id="logoutBtn" class="sub" style="margin-top:10px">ログアウト</button>
       </div>
@@ -220,8 +224,8 @@
     <!-- 手順2: 分岐（部屋を建てる / 番号入力で参加） -->
     <div class="card" id="lobbyChoice" hidden>
       <p class="hello" id="hello"></p>
-      <button id="soloBtn">🎯 ひとりで（練習）</button>
-      <button id="vsBtn" class="accent2" style="margin-top:10px">⚔️ 対戦する</button>
+      <button id="soloBtn" class="big-btn">🎯 ひとりで（練習）</button>
+      <button id="vsBtn" class="accent2 big-btn" style="margin-top:12px">⚔️ 対戦する</button>
       <div id="vsPanel" hidden>
         <hr>
         <button id="createBtn">部屋を建てる（ホスト）</button>
@@ -294,6 +298,8 @@
         <button id="pAgainBtn" class="sub">もう一度</button>
         <button id="pHomeBtn">ロビーへ</button>
       </div>
+      <button id="pDetailBtn" class="sub" style="margin-top:10px">📋 詳細を見る</button>
+      <div id="pReview" hidden style="text-align:left;margin-top:14px"></div>
     </div>
   </section>
 
@@ -529,6 +535,7 @@ function showRoom(){ $("lobby").hidden=true; $("room").hidden=false; $("practice
 /* ===== ひとりで練習（対戦なし・ローカル完結） ===== */
 let pRange="swift", pCount=10, pWeakCat="all", pOrder=[], pPos=0, pScore=0, pLocked=false, pWired=false;
 let pHintUsedThisQ=false, pHintCorrect=0;   // 練習のヒント使用（得点半減）
+let pResults=[];                            // 問題別の回答記録（詳細用）
 function practicePoints(){ return (pScore-pHintCorrect)*10 + pHintCorrect*5; }
 function pWantCount(len){ return pCount==="all" ? len : Math.min(pCount, len); }
 function pPool(){ return pRange==="weak" ? weakPool(pWeakCat) : rangePool(pRange); }
@@ -557,6 +564,7 @@ function showPractice(){
     $("pAgainBtn").addEventListener("click",pStart);
     $("pHomeBtn").addEventListener("click",goHome);
     $("pQuitBtn").addEventListener("click",pQuit);
+    $("pDetailBtn").addEventListener("click",pShowReview);
   }
   pUpdateInfo();
 }
@@ -568,7 +576,7 @@ function pStart(){
     return;
   }
   pOrder=shuffle(pool).slice(0, pWantCount(pool.length));
-  pPos=0; pScore=0; pSaved=false; pHintCorrect=0;
+  pPos=0; pScore=0; pSaved=false; pHintCorrect=0; pResults=[];
   $("pSetup").hidden=true; $("pResult").hidden=true; $("pQuiz").hidden=false;
   pRenderQuestion();
 }
@@ -603,6 +611,7 @@ function pAnswer(picked,btn,q){
   $("pHintBtn").disabled=true;
   const correct=q.answer, isOk=picked===correct;
   if(isOk){ pScore++; if(pHintUsedThisQ) pHintCorrect++; }
+  pResults.push({ token:pOrder[pPos], picked, correct, isOk, hintUsed:pHintUsedThisQ });
   saveMastery(pOrder[pPos], isOk);
   document.querySelectorAll("#pChoices .choice").forEach((b,i)=>{
     b.disabled=true;
@@ -625,18 +634,69 @@ function pNext(){
 }
 function ringSVG(pct, color){
   const R=76, C=2*Math.PI*R, off=C*(1-pct/100);
-  return `<svg width="192" height="192" viewBox="0 0 192 192" role="img" aria-label="正答率${pct}%" style="filter:drop-shadow(0 4px 14px color-mix(in srgb,${color} 35%,transparent))">
+  const rainbow = pct===100;
+  const stroke = rainbow ? "url(#rainbowGrad)" : color;
+  const defs = rainbow ? `<defs><linearGradient id="rainbowGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff3b3b"/><stop offset="0.2" stop-color="#ff9e2c"/><stop offset="0.4" stop-color="#ffe14d"/>
+      <stop offset="0.6" stop-color="#36d17a"/><stop offset="0.8" stop-color="#4a90e2"/><stop offset="1" stop-color="#b06cff"/>
+    </linearGradient></defs>` : "";
+  const cls = rainbow ? ' class="ring-rainbow"' : "";
+  const shadow = rainbow ? "" : ` style="filter:drop-shadow(0 4px 14px color-mix(in srgb,${color} 35%,transparent))"`;
+  return `<svg${cls} width="192" height="192" viewBox="0 0 192 192" role="img" aria-label="正答率${pct}%"${shadow}>${defs}
     <g transform="rotate(-90 96 96)">
       <circle cx="96" cy="96" r="${R}" fill="none" stroke="var(--surface-2)" stroke-width="18"/>
-      <circle cx="96" cy="96" r="${R}" fill="none" stroke="${color}" stroke-width="18" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/>
+      <circle cx="96" cy="96" r="${R}" fill="none" stroke="${stroke}" stroke-width="18" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/>
     </g>
-    <text x="96" y="104" text-anchor="middle" style="font-weight:900;font-size:62px;fill:${color};letter-spacing:-2px">${pct}<tspan style="font-size:30px">%</tspan></text>
+    <text x="96" y="96" text-anchor="middle" dominant-baseline="central" style="font-weight:900;font-size:58px;fill:${stroke};letter-spacing:-2px">${pct}<tspan style="font-size:28px">%</tspan></text>
   </svg>`;
+}
+/* 全画面に降りそそぐ紙吹雪 */
+function confettiFull(count, colors){
+  try{
+    const cv=document.createElement("canvas");
+    cv.style.cssText="position:fixed;inset:0;pointer-events:none;z-index:85";
+    cv.width=innerWidth; cv.height=innerHeight; document.body.append(cv);
+    const ctx=cv.getContext("2d"), P=[];
+    for(let i=0;i<count;i++) P.push({ x:Math.random()*innerWidth, y:-20-Math.random()*innerHeight*0.6, vx:(Math.random()-.5)*2.5, vy:2.5+Math.random()*4, s:7+Math.random()*8, c:colors[i%colors.length], rot:Math.random()*6, vr:(Math.random()-.5)*.4 });
+    let t=0; const iv=setInterval(()=>{
+      ctx.clearRect(0,0,cv.width,cv.height); t++;
+      for(const p of P){ p.x+=p.vx; p.y+=p.vy; p.vx+=Math.sin((t+p.s)/20)*0.08; p.rot+=p.vr; ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot); ctx.fillStyle=p.c; ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6); ctx.restore(); }
+      if(t>240){ clearInterval(iv); cv.remove(); }
+    },16);
+  }catch(e){}
+}
+function pShowReview(){
+  const box=$("pReview");
+  if(!box.hidden){ box.hidden=true; $("pDetailBtn").textContent="📋 詳細を見る"; return; }
+  let html="";
+  pResults.forEach((r,i)=>{
+    const q=getQ(r.token); if(!q) return;
+    html+=`<div class="explain ${r.isOk?"ok":"ng"}" style="margin-bottom:10px">
+      <div class="head">${i+1}問目　${r.isOk?"◎ 正解":"✕ 不正解"}${r.hintUsed?' <span class="hint-warn">(ヒント)</span>':""}</div>
+      <div style="margin:4px 0">${q.prompt}</div>
+      ${q.code&&q.code.length?('<pre class="code" style="margin:6px 0">'+renderCode(q.code)+'</pre>'):""}
+      <div style="font-size:.86rem;margin-top:4px">`;
+    q.choices.forEach((c,j)=>{
+      const mark = j===r.correct ? "✅" : (j===r.picked ? "❌" : "・");
+      const strong = (j===r.correct||j===r.picked);
+      html+=`<div style="${strong?"font-weight:700;":"color:var(--muted);"}">${mark} ${"ABCD"[j]}. <code style="font-family:var(--font-code)">${esc(c)}</code></div>`;
+    });
+    html+=`</div>`;
+    const exp = q.explain || (q.src?("出典："+q.src):"");
+    if(exp) html+=`<div style="font-size:.84rem;margin-top:6px;color:var(--muted)">${exp}</div>`;
+    html+=`</div>`;
+  });
+  box.innerHTML=html; box.hidden=false; $("pDetailBtn").textContent="📋 詳細を閉じる";
 }
 function pShowResult(){
   $("pQuiz").hidden=true; $("pResult").hidden=false;
+  $("pReview").hidden=true; $("pDetailBtn").textContent="📋 詳細を見る";
   const pct=Math.round(pScore/pOrder.length*100);
   $("pRing").innerHTML=ringSVG(pct, pct>=80?"var(--good)":pct>=50?"var(--accent)":"var(--bad)");
+  if(pct===100){
+    const rainbow=["#ff3b3b","#ff9e2c","#ffe14d","#36d17a","#4a90e2","#b06cff"];
+    confettiFull(140, rainbow); setTimeout(()=>confettiFull(120, rainbow), 700);
+  }
   $("pScoreBig").textContent=`${pScore} / ${pOrder.length} 問 正解`;
   $("pScoreSub").textContent="";
   $("pScoreMsg").textContent = pct===100?"満点！🎉":pct>=80?"よくできました":"";
