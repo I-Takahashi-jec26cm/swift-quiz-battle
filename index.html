@@ -248,6 +248,7 @@
         <button data-range="swift" class="on">Swift</button>
         <button data-range="fe">基本情報</button>
         <button data-range="sql">DB</button>
+        <button data-range="dbx">DB想定</button>
         <button data-range="android">Android</button>
         <button data-range="mix">ミックス</button>
         <button data-range="weak">🔥苦手</button>
@@ -265,6 +266,7 @@
         <button data-cat="swift">Swift</button>
         <button data-cat="fe">基本情報</button>
         <button data-cat="sql">DB</button>
+        <button data-cat="dbx">DB想定</button>
         <button data-cat="android">Android</button>
       </div>
       <p class="muted" id="pInfo" style="margin:8px 0 0;font-size:.72rem"></p>
@@ -324,6 +326,7 @@
           <button data-range="swift" class="on">Swift</button>
           <button data-range="fe">基本情報</button>
           <button data-range="sql">DB</button>
+          <button data-range="dbx">DB想定</button>
           <button data-range="android">Android</button>
           <button data-range="mix">ミックス</button>
         </div>
@@ -423,6 +426,7 @@
 <script src="fe-questions.js"></script>
 <script src="sql-questions.js"></script>
 <script src="android-questions.js"></script>
+<script src="dbx-questions.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
@@ -505,12 +509,14 @@ function isHost(){ return room && uid===room.hostUid; }
 const FE_QUESTIONS = (typeof window!=="undefined" && window.FE_QUESTIONS) ? window.FE_QUESTIONS : [];
 const SQL_QUESTIONS = (typeof window!=="undefined" && window.SQL_QUESTIONS) ? window.SQL_QUESTIONS : [];
 const ANDROID_QUESTIONS = (typeof window!=="undefined" && window.ANDROID_QUESTIONS) ? window.ANDROID_QUESTIONS : [];
+const DBX_QUESTIONS = (typeof window!=="undefined" && window.DBX_QUESTIONS) ? window.DBX_QUESTIONS : [];
 function getQ(tok){
   if(tok==null) return null;
   if(typeof tok==="number") return QUESTIONS[tok];           // 旧形式(数値index)にも対応
   if(tok[0]==="f") return FE_QUESTIONS[+tok.slice(1)];
   if(tok[0]==="q") return SQL_QUESTIONS[+tok.slice(1)];
   if(tok[0]==="a") return ANDROID_QUESTIONS[+tok.slice(1)];
+  if(tok[0]==="x") return DBX_QUESTIONS[+tok.slice(1)];
   if(tok[0]==="s") return QUESTIONS[+tok.slice(1)];
   return QUESTIONS[+tok];
 }
@@ -775,20 +781,22 @@ function rangePool(range){
   const fe = FE_QUESTIONS.map((_,i)=>"f"+i);
   const sq = SQL_QUESTIONS.map((_,i)=>"q"+i);
   const an = ANDROID_QUESTIONS.map((_,i)=>"a"+i);
+  const dx = DBX_QUESTIONS.map((_,i)=>"x"+i);
   if(range==="fe") return fe;
   if(range==="sql") return sq;
   if(range==="android") return an;
+  if(range==="dbx") return dx;
   if(range==="weak") return weakPool();
-  if(range==="mix") return sw.concat(fe,sq,an);
+  if(range==="mix") return sw.concat(fe,sq,an,dx);
   return sw;
 }
 function weakPool(cat){
   if(!account || !account.data.mastery) return [];
-  const pre={swift:"s",fe:"f",sql:"q",android:"a"}[cat];
+  const pre={swift:"s",fe:"f",sql:"q",android:"a",dbx:"x"}[cat];
   return Object.keys(account.data.mastery).filter(t=>account.data.mastery[t]==="weak" && (!pre || t[0]===pre));
 }
 function stripTags(s){ return String(s).replace(/<[^>]+>/g,"").replace(/&quot;/g,'"').replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&").replace(/&nbsp;/g," "); }
-const RANGE_NAME={swift:"Swift文法",fe:"基本情報(FE)",sql:"データベース",android:"Android",weak:"苦手",mix:"ミックス"};
+const RANGE_NAME={swift:"Swift文法",fe:"基本情報(FE)",sql:"データベース",android:"Android",dbx:"データベース想定問題",weak:"苦手",mix:"ミックス"};
 let rangeWired=false;
 function setupRangeToggle(){
   if(!rangeWired){
@@ -1333,7 +1341,7 @@ function saveBattle(score, won){
 /* 記録ページ */
 function renderMyPage(){
   const d=account.data||{};
-  const total=QUESTIONS.length+FE_QUESTIONS.length+SQL_QUESTIONS.length+ANDROID_QUESTIONS.length;
+  const total=QUESTIONS.length+FE_QUESTIONS.length+SQL_QUESTIONS.length+ANDROID_QUESTIONS.length+DBX_QUESTIONS.length;
   const m=d.mastery||{};
   const mastered=Object.values(m).filter(v=>v==="mastered").length;
   const weak=Object.values(m).filter(v=>v==="weak").length;
