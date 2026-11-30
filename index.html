@@ -276,6 +276,10 @@
       <p class="prompt" id="pPrompt"></p>
       <pre class="code" id="pCode"></pre>
       <div class="choices" id="pChoices"></div>
+      <div class="hint-row" id="pHintRow">
+        <button class="hint-btn" id="pHintBtn">💡 ヒントを見る（この問題の得点は半分に）</button>
+        <div class="hint-box" id="pHintBox" hidden></div>
+      </div>
       <div id="pExplainSlot"></div>
       <div class="actions" id="pActions" hidden><button id="pNextBtn">次へ</button></div>
       <button id="pQuitBtn" class="sub" style="margin-top:12px">中断してホームへ</button>
@@ -524,6 +528,8 @@ function showRoom(){ $("lobby").hidden=true; $("room").hidden=false; $("practice
 
 /* ===== ひとりで練習（対戦なし・ローカル完結） ===== */
 let pRange="swift", pCount=10, pWeakCat="all", pOrder=[], pPos=0, pScore=0, pLocked=false, pWired=false;
+let pHintUsedThisQ=false, pHintCorrect=0;   // 練習のヒント使用（得点半減）
+function practicePoints(){ return (pScore-pHintCorrect)*10 + pHintCorrect*5; }
 function pWantCount(len){ return pCount==="all" ? len : Math.min(pCount, len); }
 function pPool(){ return pRange==="weak" ? weakPool(pWeakCat) : rangePool(pRange); }
 function pUpdateInfo(){
@@ -562,7 +568,7 @@ function pStart(){
     return;
   }
   pOrder=shuffle(pool).slice(0, pWantCount(pool.length));
-  pPos=0; pScore=0; pSaved=false;
+  pPos=0; pScore=0; pSaved=false; pHintCorrect=0;
   $("pSetup").hidden=true; $("pResult").hidden=true; $("pQuiz").hidden=false;
   pRenderQuestion();
 }
@@ -581,14 +587,22 @@ function pRenderQuestion(){
     b.addEventListener("click",()=>pAnswer(i,b,q));
     box.append(b);
   });
+  // ヒント（ヒントのある問題だけ）
+  const hrow=$("pHintRow"), hbtn=$("pHintBtn"), hbox=$("pHintBox");
+  hbox.hidden=true; pHintUsedThisQ=false;
+  if(q.hint){
+    hrow.hidden=false; hbtn.disabled=false; hbtn.textContent="💡 ヒントを見る（この問題の得点は半分に）";
+    hbtn.onclick=()=>{ pHintUsedThisQ=true; hbox.innerHTML='<div class="head">ヒント</div>'+q.hint+'<div class="hint-warn">このヒントを見たので、正解しても得点は半分になります。</div>'; hbox.hidden=false; hbtn.disabled=true; };
+  } else { hrow.hidden=true; }
   $("pExplainSlot").innerHTML="";
   $("pActions").hidden=true;
   window.scrollTo({top:0});
 }
 function pAnswer(picked,btn,q){
   if(pLocked) return; pLocked=true;
+  $("pHintBtn").disabled=true;
   const correct=q.answer, isOk=picked===correct;
-  if(isOk) pScore++;
+  if(isOk){ pScore++; if(pHintUsedThisQ) pHintCorrect++; }
   saveMastery(pOrder[pPos], isOk);
   document.querySelectorAll("#pChoices .choice").forEach((b,i)=>{
     b.disabled=true;
@@ -598,7 +612,8 @@ function pAnswer(picked,btn,q){
   let exp="";
   if(q.explain) exp=q.explain;
   else if(q.src) exp="出典："+q.src+"（IPA 基本情報技術者試験 過去問）";
-  $("pExplainSlot").innerHTML=`<div class="explain ${isOk?"ok":"ng"}"><div class="head${isOk?" celebrate":""}">${isOk?"◎ 正解":"✕ 不正解"}</div>${exp?("<div>"+exp+"</div>"):""}</div>`;
+  const hintNote = (isOk && pHintUsedThisQ) ? '<span class="hint-warn">（ヒント使用で得点半減）</span>' : "";
+  $("pExplainSlot").innerHTML=`<div class="explain ${isOk?"ok":"ng"}"><div class="head${isOk?" celebrate":""}">${isOk?"◎ 正解":"✕ 不正解"} ${hintNote}</div>${exp?("<div>"+exp+"</div>"):""}</div>`;
   if(isOk) celebrateCorrect();
   $("pNextBtn").textContent = (pPos+1>=pOrder.length) ? "結果を見る" : "次へ";
   $("pActions").hidden=false;
@@ -609,27 +624,26 @@ function pNext(){
   else pShowResult();
 }
 function ringSVG(pct, color){
-  const R=52, C=2*Math.PI*R, off=C*(1-pct/100);
-  return `<svg width="132" height="132" viewBox="0 0 132 132" role="img" aria-label="正答率${pct}%">
-    <g transform="rotate(-90 66 66)">
-      <circle cx="66" cy="66" r="${R}" fill="none" stroke="var(--surface-2)" stroke-width="13"/>
-      <circle cx="66" cy="66" r="${R}" fill="none" stroke="${color}" stroke-width="13" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/>
+  const R=76, C=2*Math.PI*R, off=C*(1-pct/100);
+  return `<svg width="192" height="192" viewBox="0 0 192 192" role="img" aria-label="正答率${pct}%" style="filter:drop-shadow(0 4px 14px color-mix(in srgb,${color} 35%,transparent))">
+    <g transform="rotate(-90 96 96)">
+      <circle cx="96" cy="96" r="${R}" fill="none" stroke="var(--surface-2)" stroke-width="18"/>
+      <circle cx="96" cy="96" r="${R}" fill="none" stroke="${color}" stroke-width="18" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/>
     </g>
-    <text x="66" y="60" text-anchor="middle" style="font-weight:900;font-size:30px;fill:var(--fg)">${pct}<tspan style="font-size:16px">%</tspan></text>
-    <text x="66" y="84" text-anchor="middle" style="font-size:12px;fill:var(--muted)">正答率</text>
+    <text x="96" y="104" text-anchor="middle" style="font-weight:900;font-size:62px;fill:${color};letter-spacing:-2px">${pct}<tspan style="font-size:30px">%</tspan></text>
   </svg>`;
 }
 function pShowResult(){
   $("pQuiz").hidden=true; $("pResult").hidden=false;
   const pct=Math.round(pScore/pOrder.length*100);
   $("pRing").innerHTML=ringSVG(pct, pct>=80?"var(--good)":pct>=50?"var(--accent)":"var(--bad)");
-  $("pScoreBig").textContent=`${pScore} / ${pOrder.length}`;
-  $("pScoreSub").textContent=`正答率 ${pct}%`;
-  $("pScoreMsg").textContent = pct===100?"満点！":pct>=80?"よくできました":pct>=60?"合格ライン":"復習してみよう";
+  $("pScoreBig").textContent=`${pScore} / ${pOrder.length} 問 正解`;
+  $("pScoreSub").textContent="";
+  $("pScoreMsg").textContent = pct===100?"満点！🎉":pct>=80?"よくできました":"";
   if(!pSaved){
     pSaved=true;
     saveHistory({ date:new Date().toISOString().slice(0,10), range:pRange, score:pScore, total:pOrder.length });
-    addPoints(pScore*10, "practice");   // 個人モード：正解数×10pt
+    addPoints(practicePoints(), "practice");   // 正解×10pt、ヒント使用は半分
   }
   window.scrollTo({top:0});
 }
@@ -1317,7 +1331,7 @@ function pQuit(){
     if(answered>0 && !pSaved){
       pSaved=true;
       saveHistory({ date:new Date().toISOString().slice(0,10), range:pRange, score:pScore, total:answered });
-      addPoints(pScore*10, "practice");
+      addPoints(practicePoints(), "practice");
     }
     goHome();
   });
