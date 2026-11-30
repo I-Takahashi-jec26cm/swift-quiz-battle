@@ -199,7 +199,8 @@
         <div id="gachaResult" class="gacha-result" hidden></div>
         <button id="rankBtn" class="accent2" style="margin-top:10px">🏆 ランキング</button>
         <hr>
-        <button id="toPlayBtn">プレイする</button>
+        <button id="homeSoloBtn">🎯 ひとりで</button>
+        <button id="homeVsBtn" class="accent2" style="margin-top:10px">⚔️ 対戦</button>
         <button id="myPageBtn" class="sub" style="margin-top:10px">📊 記録を見る</button>
         <button id="logoutBtn" class="sub" style="margin-top:10px">ログアウト</button>
       </div>
@@ -219,14 +220,17 @@
     <!-- 手順2: 分岐（部屋を建てる / 番号入力で参加） -->
     <div class="card" id="lobbyChoice" hidden>
       <p class="hello" id="hello"></p>
-      <button id="createBtn">部屋を建てる（ホスト）</button>
+      <button id="soloBtn">🎯 ひとりで（練習）</button>
+      <button id="vsBtn" class="accent2" style="margin-top:10px">⚔️ 対戦する</button>
+      <div id="vsPanel" hidden>
+        <hr>
+        <button id="createBtn">部屋を建てる（ホスト）</button>
+        <label style="margin-top:12px">部屋コードで参加</label>
+        <input id="codeInput" inputmode="numeric" maxlength="4" placeholder="----" autocomplete="off">
+        <button id="joinBtn" class="accent2">番号を入力して参加</button>
+      </div>
       <hr>
-      <label>部屋コードで参加</label>
-      <input id="codeInput" inputmode="numeric" maxlength="4" placeholder="----" autocomplete="off">
-      <button id="joinBtn" class="accent2">番号を入力して参加</button>
-      <hr>
-      <button id="practiceBtn" class="sub">🎯 ひとりで練習</button>
-      <button id="backNameBtn" class="sub" style="margin-top:10px">名前を変える</button>
+      <button id="backNameBtn" class="sub">名前を変える</button>
     </div>
   </section>
 
@@ -242,6 +246,7 @@
         <button data-range="sql">DB</button>
         <button data-range="android">Android</button>
         <button data-range="mix">ミックス</button>
+        <button data-range="weak">🔥苦手</button>
       </div>
       <div class="range-label muted" style="margin-top:12px">問題数</div>
       <div class="range-toggle" id="pCountToggle">
@@ -489,10 +494,10 @@ function showLobby(){
   $("lobbyName").hidden=false; $("lobbyChoice").hidden=true; $("myPage").hidden=true; $("rankPage").hidden=true;
   if(account){ $("authBox").hidden=true; $("loggedBox").hidden=false; renderHome(); }
 }
-function gotoChoice(){
+function gotoChoice(openVs){
   const n=getName(); if(!n) return;
   $("hello").textContent="ようこそ、"+n+" さん";
-  $("lobbyName").hidden=true; $("lobbyChoice").hidden=false; say("");
+  $("lobbyName").hidden=true; $("lobbyChoice").hidden=false; $("vsPanel").hidden=!openVs; say("");
 }
 function backToName(){ $("lobbyChoice").hidden=true; $("lobbyName").hidden=false; }
 function showRoom(){ $("lobby").hidden=true; $("room").hidden=false; $("practice").hidden=true; }
@@ -525,7 +530,10 @@ function showPractice(){
 let pSaved=false;
 function pStart(){
   const pool=rangePool(pRange);
-  if(pool.length===0) return;
+  if(pool.length===0){
+    if(pRange==="weak") $("pInfo").textContent = account ? "間違えた問題はまだありません" : "苦手モードはログインが必要です";
+    return;
+  }
   pOrder=shuffle(pool).slice(0, pWantCount(pool.length));
   pPos=0; pScore=0; pSaved=false;
   $("pSetup").hidden=true; $("pResult").hidden=true; $("pQuiz").hidden=false;
@@ -655,10 +663,16 @@ function rangePool(range){
   if(range==="fe") return fe;
   if(range==="sql") return sq;
   if(range==="android") return an;
+  if(range==="weak") return weakPool();
   if(range==="mix") return sw.concat(fe,sq,an);
   return sw;
 }
-const RANGE_NAME={swift:"Swift文法",fe:"基本情報(FE)",sql:"データベース",android:"Android",mix:"ミックス"};
+function weakPool(){
+  if(!account || !account.data.mastery) return [];
+  return Object.keys(account.data.mastery).filter(t=>account.data.mastery[t]==="weak");
+}
+function stripTags(s){ return String(s).replace(/<[^>]+>/g,"").replace(/&quot;/g,'"').replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&").replace(/&nbsp;/g," "); }
+const RANGE_NAME={swift:"Swift文法",fe:"基本情報(FE)",sql:"データベース",android:"Android",weak:"苦手",mix:"ミックス"};
 let rangeWired=false;
 function setupRangeToggle(){
   if(!rangeWired){
@@ -1202,13 +1216,14 @@ function saveBattle(score, won){
 /* 記録ページ */
 function renderMyPage(){
   const d=account.data||{};
-  const total=QUESTIONS.length+FE_QUESTIONS.length;
+  const total=QUESTIONS.length+FE_QUESTIONS.length+SQL_QUESTIONS.length+ANDROID_QUESTIONS.length;
   const m=d.mastery||{};
   const mastered=Object.values(m).filter(v=>v==="mastered").length;
   const weak=Object.values(m).filter(v=>v==="weak").length;
+  const weakTokens=Object.keys(m).filter(t=>m[t]==="weak");
   const b=d.battle||{played:0,wins:0,best:0};
   const hist=Object.entries(d.history||{}).sort((a,b)=>b[0]-a[0]).slice(0,10);
-  const rangeName={swift:"Swift",fe:"基本情報",mix:"ミックス"};
+  const rangeName=RANGE_NAME;
   let html=`
     <div class="stats">
       <div class="stat mastered"><div class="n">${mastered}</div><div class="l">習得済み</div></div>
@@ -1216,7 +1231,18 @@ function renderMyPage(){
       <div class="stat untried"><div class="n">${total-mastered-weak}</div><div class="l">未挑戦</div></div>
     </div>
     <p class="muted" style="font-size:.78rem;margin:10px 0">対戦成績：<b>${b.wins}勝 / ${b.played}戦</b>　ベスト ${b.best}点</p>
-    <strong style="font-size:.9rem">練習履歴</strong>`;
+    <strong style="font-size:.9rem">🔥 間違えた問題（${weakTokens.length}）</strong>`;
+  if(weakTokens.length===0){ html+=`<p class="muted" style="font-size:.78rem">今は苦手な問題はありません</p>`; }
+  else{
+    html+=`<button id="solveWrongBtn" style="margin:10px 0">🔥 間違えた問題だけ解く（ひとりで）</button>`;
+    html+=`<ul class="players">`;
+    for(const t of weakTokens.slice(0,50)){
+      const q=getQ(t); if(!q) continue;
+      html+=`<li><span class="nm">${esc(stripTags(q.prompt).slice(0,42))}</span><span class="tag">${esc(q.unit||"")}</span></li>`;
+    }
+    html+=`</ul>`;
+  }
+  html+=`<hr><strong style="font-size:.9rem">練習履歴</strong>`;
   if(hist.length===0){ html+=`<p class="muted" style="font-size:.78rem">まだ記録がありません</p>`; }
   else{
     html+=`<ul class="players" style="margin-top:8px">`;
@@ -1226,6 +1252,14 @@ function renderMyPage(){
     html+=`</ul>`;
   }
   $("myPageBody").innerHTML=html;
+  const sw=document.getElementById("solveWrongBtn"); if(sw) sw.addEventListener("click",solveWrong);
+}
+function solveWrong(){
+  if(weakPool().length===0) return;
+  $("myPage").hidden=true;
+  showPractice();
+  pRange="weak"; pUpdateInfo();
+  pStart();
 }
 function showMyPage(){ renderMyPage(); $("lobbyName").hidden=true; $("myPage").hidden=false; }
 function hideMyPage(){ $("myPage").hidden=true; $("lobbyName").hidden=false; }
@@ -1234,7 +1268,10 @@ function hideMyPage(){ $("myPage").hidden=true; $("lobbyName").hidden=false; }
 $("loginBtn").addEventListener("click",doLogin);
 $("signupBtn").addEventListener("click",doSignup);
 $("logoutBtn").addEventListener("click",logout);
-$("toPlayBtn").addEventListener("click",gotoChoice);
+$("homeSoloBtn").addEventListener("click",()=>{ if(getName()) showPractice(); });
+$("homeVsBtn").addEventListener("click",()=>gotoChoice(true));
+$("soloBtn").addEventListener("click",()=>{ if(getName()) showPractice(); });
+$("vsBtn").addEventListener("click",()=>{ $("vsPanel").hidden=false; });
 $("myPageBtn").addEventListener("click",showMyPage);
 $("myPageBackBtn").addEventListener("click",()=>{ $("myPage").hidden=true; showLobby(); });
 $("bonusBtn").addEventListener("click",claimBonus);
@@ -1245,7 +1282,6 @@ $("rankBackBtn").addEventListener("click",()=>{ $("rankPage").hidden=true; showL
 $("nameNextBtn").addEventListener("click",gotoChoice);
 $("nameInput").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); gotoChoice(); } });
 $("backNameBtn").addEventListener("click",backToName);
-$("practiceBtn").addEventListener("click",()=>{ if(getName()) showPractice(); });
 $("createBtn").addEventListener("click",createRoom);
 $("joinBtn").addEventListener("click",joinRoom);
 $("startBtn").addEventListener("click",startMatch);
