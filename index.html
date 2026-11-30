@@ -255,6 +255,14 @@
         <button data-count="15">15問</button>
         <button data-count="all">全問</button>
       </div>
+      <div class="range-label muted" id="pWeakCatLabel" hidden style="margin-top:12px">苦手の単元で絞る</div>
+      <div class="range-toggle" id="pWeakCat" hidden>
+        <button data-cat="all" class="on">すべて</button>
+        <button data-cat="swift">Swift</button>
+        <button data-cat="fe">基本情報</button>
+        <button data-cat="sql">DB</button>
+        <button data-cat="android">Android</button>
+      </div>
       <p class="muted" id="pInfo" style="margin:8px 0 0;font-size:.72rem"></p>
       <button id="pStartBtn" style="margin-top:14px">スタート</button>
       <button id="pBackBtn" class="sub" style="margin-top:10px">戻る</button>
@@ -503,13 +511,18 @@ function backToName(){ $("lobbyChoice").hidden=true; $("lobbyName").hidden=false
 function showRoom(){ $("lobby").hidden=true; $("room").hidden=false; $("practice").hidden=true; }
 
 /* ===== ひとりで練習（対戦なし・ローカル完結） ===== */
-let pRange="swift", pCount=10, pOrder=[], pPos=0, pScore=0, pLocked=false, pWired=false;
+let pRange="swift", pCount=10, pWeakCat="all", pOrder=[], pPos=0, pScore=0, pLocked=false, pWired=false;
 function pWantCount(len){ return pCount==="all" ? len : Math.min(pCount, len); }
+function pPool(){ return pRange==="weak" ? weakPool(pWeakCat) : rangePool(pRange); }
 function pUpdateInfo(){
   $("pRangeToggle").querySelectorAll("button").forEach(b=>b.classList.toggle("on", b.dataset.range===pRange));
   $("pCountToggle").querySelectorAll("button").forEach(b=>{ const v=b.dataset.count==="all"?"all":+b.dataset.count; b.classList.toggle("on", v===pCount); });
-  const pool=rangePool(pRange);
-  const name=RANGE_NAME[pRange];
+  // 苦手の単元絞り込みは「苦手」選択時だけ表示
+  const weakSel = pRange==="weak";
+  $("pWeakCat").hidden = !weakSel; $("pWeakCatLabel").hidden = !weakSel;
+  $("pWeakCat").querySelectorAll("button").forEach(b=>b.classList.toggle("on", b.dataset.cat===pWeakCat));
+  const pool=pPool();
+  const name = pRange==="weak" ? ("苦手"+(pWeakCat==="all"?"":"（"+RANGE_NAME[pWeakCat]+"）")) : RANGE_NAME[pRange];
   $("pInfo").textContent=`${name}：全${pool.length}問から${pWantCount(pool.length)}問`;
 }
 function showPractice(){
@@ -519,6 +532,7 @@ function showPractice(){
     pWired=true;
     $("pRangeToggle").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{ pRange=b.dataset.range; pUpdateInfo(); }));
     $("pCountToggle").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{ pCount=b.dataset.count==="all"?"all":+b.dataset.count; pUpdateInfo(); }));
+    $("pWeakCat").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{ pWeakCat=b.dataset.cat; pUpdateInfo(); }));
     $("pStartBtn").addEventListener("click",pStart);
     $("pBackBtn").addEventListener("click",goHome);
     $("pNextBtn").addEventListener("click",pNext);
@@ -529,9 +543,9 @@ function showPractice(){
 }
 let pSaved=false;
 function pStart(){
-  const pool=rangePool(pRange);
+  const pool=pPool();
   if(pool.length===0){
-    if(pRange==="weak") $("pInfo").textContent = account ? "間違えた問題はまだありません" : "苦手モードはログインが必要です";
+    if(pRange==="weak") $("pInfo").textContent = account ? "この単元の苦手な問題はありません" : "苦手モードはログインが必要です";
     return;
   }
   pOrder=shuffle(pool).slice(0, pWantCount(pool.length));
@@ -667,9 +681,10 @@ function rangePool(range){
   if(range==="mix") return sw.concat(fe,sq,an);
   return sw;
 }
-function weakPool(){
+function weakPool(cat){
   if(!account || !account.data.mastery) return [];
-  return Object.keys(account.data.mastery).filter(t=>account.data.mastery[t]==="weak");
+  const pre={swift:"s",fe:"f",sql:"q",android:"a"}[cat];
+  return Object.keys(account.data.mastery).filter(t=>account.data.mastery[t]==="weak" && (!pre || t[0]===pre));
 }
 function stripTags(s){ return String(s).replace(/<[^>]+>/g,"").replace(/&quot;/g,'"').replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&").replace(/&nbsp;/g," "); }
 const RANGE_NAME={swift:"Swift文法",fe:"基本情報(FE)",sql:"データベース",android:"Android",weak:"苦手",mix:"ミックス"};
