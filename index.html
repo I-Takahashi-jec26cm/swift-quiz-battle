@@ -182,13 +182,13 @@
         <p class="muted" style="font-size:.72rem;margin:4px 0 10px">ログインすると、別の端末でも記録（練習成績・習得状況・対戦成績）を引き継げます。</p>
         <label>ユーザー名</label>
         <input id="authUser" maxlength="16" placeholder="ユーザー名" autocomplete="off">
-        <label>合言葉</label>
-        <input id="authPass" type="password" maxlength="32" placeholder="あいことば" autocomplete="off">
+        <label>パスワード</label>
+        <input id="authPass" type="password" maxlength="32" placeholder="パスワード" autocomplete="off">
         <div class="row">
           <button id="loginBtn">ログイン</button>
           <button id="signupBtn" class="accent2">新規登録</button>
         </div>
-        <p class="muted" style="font-size:.68rem;margin:8px 0 0">※合言葉はハッシュ化して保存しますが、簡易方式のため強固なセキュリティではありません（身内向け）。</p>
+        <p class="muted" style="font-size:.68rem;margin:8px 0 0">※パスワードはハッシュ化して保存しますが、簡易方式のため強固なセキュリティではありません（身内向け）。</p>
         <hr>
         <label>アカウントなしで遊ぶ</label>
         <input id="nameInput" maxlength="12" placeholder="ニックネーム" autocomplete="off">
@@ -1157,7 +1157,7 @@ async function leaveRoom(){
 }
 
 /* ===== イベント ===== */
-/* ===== 簡易アカウント（ユーザー名＋合言葉） ===== */
+/* ===== 簡易アカウント（ユーザー名＋パスワード） ===== */
 let account=null;                 // {username, data}
 const savedRevealQ=new Set();     // 対戦で習得保存済みの qIndex
 let savedFinishMatch=false;       // 対戦成績を保存済みか
@@ -1173,7 +1173,7 @@ function validUser(u){ return /^[0-9A-Za-z぀-ヿ一-鿿_\-]{2,16}$/.test(u); }
 async function doSignup(){
   const u=$("authUser").value.trim(), p=$("authPass").value;
   if(!validUser(u)){ say("ユーザー名は2〜16文字（記号は _ - のみ）"); return; }
-  if(!p){ say("合言葉を入力してください"); return; }
+  if(!p){ say("パスワードを入力してください"); return; }
   try{
     const ref=doc(db,"quizUsers",u);
     if((await getDoc(ref)).exists()){ say("そのユーザー名は使われています"); return; }
@@ -1184,11 +1184,11 @@ async function doSignup(){
 }
 async function doLogin(){
   const u=$("authUser").value.trim(), p=$("authPass").value;
-  if(!u||!p){ say("ユーザー名と合言葉を入力してください"); return; }
+  if(!u||!p){ say("ユーザー名とパスワードを入力してください"); return; }
   try{
     const snap=await getDoc(doc(db,"quizUsers",u));
     if(!snap.exists()){ say("ユーザーが見つかりません"); return; }
-    if(snap.data().passHash!==await sha(p)){ say("合言葉が違います"); return; }
+    if(snap.data().passHash!==await sha(p)){ say("パスワードが違います"); return; }
     account={username:u,data:snap.data()}; onLoggedIn(); say("");
   }catch(e){ say("ログインに失敗: "+e.message); }
 }
