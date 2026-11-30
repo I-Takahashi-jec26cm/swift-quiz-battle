@@ -17,5 +17,13 @@ window.DBX_QUESTIONS = [
   { unit:"データベース想定問題", prompt:"LAST_DAY('1981-02-20') の結果はどれ？", choices:["1981-02-01","1981-02-20","1981-02-28","1981-03-01"], answer:2, explain:"LAST_DAY はその月の末日。1981年2月は28日まで → 1981-02-28。" },
   { unit:"データベース想定問題", prompt:"DATEDIFF('1981-03-01', '1981-02-20') の結果はどれ？", choices:["9","11","1","9日"], answer:0, explain:"DATEDIFF(終, 始) は日数差を数値で返す。3/1 と 2/20 の差は 9。" },
   { unit:"データベース想定問題", prompt:"DATE_FORMAT(NOW(), '%Y年%m月%d日') の役割はどれ？", choices:["日付を指定書式の文字列に整える","現在時刻を1秒進める","日付を数値に変換する","曜日だけ取り出す"], answer:0, explain:"DATE_FORMAT(日付, 書式) で表示形式を整える。例 2026年11月09日。" },
-  { unit:"データベース想定問題", prompt:"今日の「4ヶ月後」を求める式はどれ？", choices:["DATE_ADD(CURDATE(), INTERVAL 4 MONTH)","DATE_SUB(CURDATE(), INTERVAL 4 MONTH)","CURDATE() + 4","MONTH_ADD(CURDATE(), 4)"], answer:0, explain:"DATE_ADD(CURDATE(), INTERVAL 4 MONTH)。INTERVAL の単位は DAY・MONTH・HOUR など。" }
+  { unit:"データベース想定問題", prompt:"今日の「4ヶ月後」を求める式はどれ？", choices:["DATE_ADD(CURDATE(), INTERVAL 4 MONTH)","DATE_SUB(CURDATE(), INTERVAL 4 MONTH)","CURDATE() + 4","MONTH_ADD(CURDATE(), 4)"], answer:0, explain:"DATE_ADD(CURDATE(), INTERVAL 4 MONTH)。INTERVAL の単位は DAY・MONTH・HOUR など。" },
+  // ===== 並べ替え・LIMIT・文字関数（資料「データベース4」より・少なめ） =====
+  { unit:"データベース想定問題", prompt:"sal の降順で並べ替える句はどれ？（SELECT文の最後に書く）", choices:["ORDER BY sal DESC","ORDER BY sal ASC","SORT BY sal DESC","GROUP BY sal DESC"], answer:0, explain:"並べ替えは ORDER BY。降順は DESC、昇順は ASC（省略で昇順）。文末に書く。" },
+  { unit:"データベース想定問題", prompt:"「deptno を降順、その中で mgr を昇順」の複数列並べ替えはどれ？", choices:["ORDER BY deptno DESC, mgr ASC","ORDER BY deptno, mgr DESC","ORDER BY deptno ASC, mgr ASC","ORDER BY deptno DESC AND mgr ASC"], answer:0, explain:"複数列はカンマ区切りで優先する列から。向きは列ごとに指定する。" },
+  { unit:"データベース想定問題", prompt:"並べ替えた結果から「上位5件」だけ取り出す句はどれ？", choices:["TOP 5","LIMIT 5","FIRST 5","ROWNUM 5"], answer:1, explain:"MySQL では LIMIT 件数。ORDER BY sal DESC LIMIT 5 で多い順に5件。" },
+  { unit:"データベース想定問題", prompt:"多い順で「6〜10位」を取り出す句はどれ？（5件とばして5件）", choices:["LIMIT 5 OFFSET 5","LIMIT 10 OFFSET 6","OFFSET 5 LIMIT 10","LIMIT 5 SKIP 6"], answer:0, explain:"OFFSET で先頭から読み飛ばす。LIMIT 5 OFFSET 5 → 6〜10位。" },
+  { unit:"データベース想定問題", prompt:"CONCAT_WS('-', 'John', 'Lennon') の結果はどれ？", choices:["JohnLennon","John-Lennon","-JohnLennon","John Lennon"], answer:1, explain:"CONCAT_WS は第1引数を区切り文字にして連結。→ John-Lennon。CONCAT は区切りなし。" },
+  { unit:"データベース想定問題", prompt:"SUBSTR('Oracle Taro', 3, 6) の結果はどれ？（1から数える・空白も1文字）", choices:["racle ","acle T","cle Ta","Oracle"], answer:1, explain:"3文字目から6文字ぶん。開始位置は1から。空白も1文字 → 'acle T'。" },
+  { unit:"データベース想定問題", prompt:"LENGTH と CHAR_LENGTH の違いとして正しいのはどれ？", choices:["LENGTH=バイト数／CHAR_LENGTH=文字数","どちらも文字数","LENGTH=文字数／CHAR_LENGTH=バイト数","どちらもバイト数"], answer:0, explain:"LENGTH はバイト数、CHAR_LENGTH は文字数。utf8mb4 の日本語は1字3バイトなので差が出る。" }
 ];
