@@ -278,9 +278,11 @@
       <div class="choices" id="pChoices"></div>
       <div id="pExplainSlot"></div>
       <div class="actions" id="pActions" hidden><button id="pNextBtn">次へ</button></div>
+      <button id="pQuitBtn" class="sub" style="margin-top:12px">中断してホームへ</button>
     </div>
     <!-- 結果 -->
     <div class="card result" id="pResult" hidden>
+      <div id="pRing" style="display:flex;justify-content:center;margin:2px 0 6px"></div>
       <div class="big" id="pScoreBig"></div>
       <div class="sub" id="pScoreSub"></div>
       <div class="msg" id="pScoreMsg"></div>
@@ -377,6 +379,16 @@
       <button id="leaveBtn" class="sub">退出</button>
     </div>
   </section>
+
+  <div id="confirmModal" class="gacha-overlay" hidden>
+    <div class="card" style="max-width:320px;text-align:center">
+      <p id="confirmMsg" style="font-weight:700;margin:4px 0 16px;white-space:pre-line"></p>
+      <div class="row">
+        <button id="confirmNo" class="sub">いいえ</button>
+        <button id="confirmYes">はい</button>
+      </div>
+    </div>
+  </div>
 
   <div id="gachaOverlay" class="gacha-overlay" hidden>
     <div class="gacha-stage" id="gachaStage">
@@ -538,6 +550,7 @@ function showPractice(){
     $("pNextBtn").addEventListener("click",pNext);
     $("pAgainBtn").addEventListener("click",pStart);
     $("pHomeBtn").addEventListener("click",goHome);
+    $("pQuitBtn").addEventListener("click",pQuit);
   }
   pUpdateInfo();
 }
@@ -595,9 +608,21 @@ function pNext(){
   if(pPos<pOrder.length) pRenderQuestion();
   else pShowResult();
 }
+function ringSVG(pct, color){
+  const R=52, C=2*Math.PI*R, off=C*(1-pct/100);
+  return `<svg width="132" height="132" viewBox="0 0 132 132" role="img" aria-label="正答率${pct}%">
+    <g transform="rotate(-90 66 66)">
+      <circle cx="66" cy="66" r="${R}" fill="none" stroke="var(--surface-2)" stroke-width="13"/>
+      <circle cx="66" cy="66" r="${R}" fill="none" stroke="${color}" stroke-width="13" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/>
+    </g>
+    <text x="66" y="60" text-anchor="middle" style="font-weight:900;font-size:30px;fill:var(--fg)">${pct}<tspan style="font-size:16px">%</tspan></text>
+    <text x="66" y="84" text-anchor="middle" style="font-size:12px;fill:var(--muted)">正答率</text>
+  </svg>`;
+}
 function pShowResult(){
   $("pQuiz").hidden=true; $("pResult").hidden=false;
   const pct=Math.round(pScore/pOrder.length*100);
+  $("pRing").innerHTML=ringSVG(pct, pct>=80?"var(--good)":pct>=50?"var(--accent)":"var(--bad)");
   $("pScoreBig").textContent=`${pScore} / ${pOrder.length}`;
   $("pScoreSub").textContent=`正答率 ${pct}%`;
   $("pScoreMsg").textContent = pct===100?"満点！":pct>=80?"よくできました":pct>=60?"合格ライン":"復習してみよう";
@@ -1273,8 +1298,29 @@ function solveWrong(){
   if(weakPool().length===0) return;
   $("myPage").hidden=true;
   showPractice();
-  pRange="weak"; pUpdateInfo();
-  pStart();
+  pRange="weak"; pWeakCat="all"; pUpdateInfo();   // 設定画面で単元を選んでから開始できる
+}
+
+/* 確認モーダル（はい/いいえ） */
+let confirmYesCb=null;
+function askConfirm(msg, onYes){
+  confirmYesCb=onYes;
+  $("confirmMsg").textContent=msg;
+  $("confirmModal").hidden=false;
+}
+function closeConfirm(){ $("confirmModal").hidden=true; confirmYesCb=null; }
+
+/* 練習の中断：確認→ここまで回答した問題だけ記録に残してホームへ */
+function pQuit(){
+  askConfirm("練習を中断してホームに戻りますか？\nここまでに答えた問題だけ記録に残ります。", ()=>{
+    const answered = pPos + (pLocked?1:0);   // 回答済みの数
+    if(answered>0 && !pSaved){
+      pSaved=true;
+      saveHistory({ date:new Date().toISOString().slice(0,10), range:pRange, score:pScore, total:answered });
+      addPoints(pScore*10, "practice");
+    }
+    goHome();
+  });
 }
 function showMyPage(){ renderMyPage(); $("lobbyName").hidden=true; $("myPage").hidden=false; }
 function hideMyPage(){ $("myPage").hidden=true; $("lobbyName").hidden=false; }
@@ -1291,6 +1337,8 @@ $("myPageBtn").addEventListener("click",showMyPage);
 $("myPageBackBtn").addEventListener("click",()=>{ $("myPage").hidden=true; showLobby(); });
 $("bonusBtn").addEventListener("click",claimBonus);
 $("gachaClose").addEventListener("click",closeGacha);
+$("confirmYes").addEventListener("click",()=>{ const cb=confirmYesCb; closeConfirm(); if(cb) cb(); });
+$("confirmNo").addEventListener("click",closeConfirm);
 $("rankBtn").addEventListener("click",renderRanking);
 $("rankBackBtn").addEventListener("click",()=>{ $("rankPage").hidden=true; showLobby(); });
 
