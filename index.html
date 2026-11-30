@@ -239,7 +239,7 @@
       <div class="range-toggle" id="pRangeToggle">
         <button data-range="swift" class="on">Swift</button>
         <button data-range="fe">基本情報</button>
-        <button data-range="sql">SQL</button>
+        <button data-range="sql">DB</button>
         <button data-range="mix">ミックス</button>
       </div>
       <div class="range-label muted" style="margin-top:12px">問題数</div>
@@ -297,7 +297,7 @@
         <div class="range-toggle" id="rangeToggle">
           <button data-range="swift" class="on">Swift</button>
           <button data-range="fe">基本情報</button>
-          <button data-range="sql">SQL</button>
+          <button data-range="sql">DB</button>
           <button data-range="mix">ミックス</button>
         </div>
         <div class="range-label muted" style="margin-top:12px">問題数</div>
@@ -651,7 +651,7 @@ function rangePool(range){
   if(range==="mix") return sw.concat(fe,sq);
   return sw;
 }
-const RANGE_NAME={swift:"Swift文法",fe:"基本情報(FE)",sql:"SQL",mix:"ミックス"};
+const RANGE_NAME={swift:"Swift文法",fe:"基本情報(FE)",sql:"データベース",mix:"ミックス"};
 let rangeWired=false;
 function setupRangeToggle(){
   if(!rangeWired){
