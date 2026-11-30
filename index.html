@@ -589,10 +589,11 @@ function pRenderQuestion(){
   if(q.code && q.code.length){ $("pCode").hidden=false; $("pCode").innerHTML=renderCode(q.code); }
   else { $("pCode").hidden=true; $("pCode").innerHTML=""; }
   const box=$("pChoices"); box.replaceChildren();
-  q.choices.forEach((c,i)=>{
+  shuffle(q.choices.map((_,i)=>i)).forEach((orig,d)=>{   // 表示順はランダム、元indexで判定
     const b=document.createElement("button");
-    b.className="choice"; b.innerHTML=`<span class="key">${"ABCD"[i]}</span><span class="txt">${esc(c)}</span>`;
-    b.addEventListener("click",()=>pAnswer(i,b,q));
+    b.className="choice"; b.dataset.i=orig;
+    b.innerHTML=`<span class="key">${"ABCD"[d]}</span><span class="txt">${esc(q.choices[orig])}</span>`;
+    b.addEventListener("click",()=>pAnswer(orig,b,q));
     box.append(b);
   });
   // ヒント（ヒントのある問題だけ）
@@ -613,7 +614,8 @@ function pAnswer(picked,btn,q){
   if(isOk){ pScore++; if(pHintUsedThisQ) pHintCorrect++; }
   pResults.push({ token:pOrder[pPos], picked, correct, isOk, hintUsed:pHintUsedThisQ });
   saveMastery(pOrder[pPos], isOk);
-  document.querySelectorAll("#pChoices .choice").forEach((b,i)=>{
+  document.querySelectorAll("#pChoices .choice").forEach((b)=>{
+    const i=+b.dataset.i;
     b.disabled=true;
     if(i===correct){ b.classList.add("correct"); b.insertAdjacentHTML("beforeend",'<span class="mark" style="margin-left:auto;font-weight:800">正解</span>'); }
     else if(i===picked){ b.classList.add("wrong","shake"); b.insertAdjacentHTML("beforeend",'<span class="mark" style="margin-left:auto;font-weight:800">×</span>'); }
@@ -847,10 +849,11 @@ function renderQuiz(){
     if(q.code && q.code.length){ $("qCode").hidden=false; $("qCode").innerHTML=renderCode(q.code); }
     else { $("qCode").hidden=true; $("qCode").innerHTML=""; }
     const box=$("qChoices"); box.replaceChildren();
-    q.choices.forEach((c,i)=>{
+    shuffle(q.choices.map((_,i)=>i)).forEach((orig,d)=>{   // 表示順はランダム、元indexで送信
       const b=document.createElement("button");
-      b.className="choice"; b.innerHTML=`<span class="key">${"ABCD"[i]}</span><span class="txt">${esc(c)}</span>`;
-      b.addEventListener("click",()=>submitAnswer(i,b));
+      b.className="choice"; b.dataset.i=orig;
+      b.innerHTML=`<span class="key">${"ABCD"[d]}</span><span class="txt">${esc(q.choices[orig])}</span>`;
+      b.addEventListener("click",()=>submitAnswer(orig,b));
       box.append(b);
     });
     // ヒント初期化（ヒントのある問題だけ表示）
