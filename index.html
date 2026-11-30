@@ -237,8 +237,9 @@
       <strong>ひとりで練習</strong>
       <div class="range-label muted" style="margin-top:12px">出題範囲</div>
       <div class="range-toggle" id="pRangeToggle">
-        <button data-range="swift" class="on">Swift文法</button>
+        <button data-range="swift" class="on">Swift</button>
         <button data-range="fe">基本情報</button>
+        <button data-range="sql">SQL</button>
         <button data-range="mix">ミックス</button>
       </div>
       <div class="range-label muted" style="margin-top:12px">問題数</div>
@@ -294,8 +295,9 @@
         <hr>
         <div class="range-label muted">出題範囲</div>
         <div class="range-toggle" id="rangeToggle">
-          <button data-range="swift" class="on">Swift文法</button>
+          <button data-range="swift" class="on">Swift</button>
           <button data-range="fe">基本情報</button>
+          <button data-range="sql">SQL</button>
           <button data-range="mix">ミックス</button>
         </div>
         <div class="range-label muted" style="margin-top:12px">問題数</div>
@@ -382,6 +384,7 @@
 </main>
 
 <script src="fe-questions.js"></script>
+<script src="sql-questions.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
@@ -462,10 +465,12 @@ let lastSig="";                    // 直近に描画した部屋状態のシグ
 function isHost(){ return room && uid===room.hostUid; }
 // 出題バンク（Swift / 基本情報FE）。order はトークン "s3"/"f10" の配列
 const FE_QUESTIONS = (typeof window!=="undefined" && window.FE_QUESTIONS) ? window.FE_QUESTIONS : [];
+const SQL_QUESTIONS = (typeof window!=="undefined" && window.SQL_QUESTIONS) ? window.SQL_QUESTIONS : [];
 function getQ(tok){
   if(tok==null) return null;
   if(typeof tok==="number") return QUESTIONS[tok];           // 旧形式(数値index)にも対応
   if(tok[0]==="f") return FE_QUESTIONS[+tok.slice(1)];
+  if(tok[0]==="q") return SQL_QUESTIONS[+tok.slice(1)];
   if(tok[0]==="s") return QUESTIONS[+tok.slice(1)];
   return QUESTIONS[+tok];
 }
@@ -494,7 +499,7 @@ function pUpdateInfo(){
   $("pRangeToggle").querySelectorAll("button").forEach(b=>b.classList.toggle("on", b.dataset.range===pRange));
   $("pCountToggle").querySelectorAll("button").forEach(b=>{ const v=b.dataset.count==="all"?"all":+b.dataset.count; b.classList.toggle("on", v===pCount); });
   const pool=rangePool(pRange);
-  const name={swift:"Swift文法",fe:"基本情報(FE)",mix:"ミックス"}[pRange];
+  const name=RANGE_NAME[pRange];
   $("pInfo").textContent=`${name}：全${pool.length}問から${pWantCount(pool.length)}問`;
 }
 function showPractice(){
@@ -640,10 +645,13 @@ function renderWaiting(){
 function rangePool(range){
   const sw = QUESTIONS.map((_,i)=>"s"+i);
   const fe = FE_QUESTIONS.map((_,i)=>"f"+i);
+  const sq = SQL_QUESTIONS.map((_,i)=>"q"+i);
   if(range==="fe") return fe;
-  if(range==="mix") return sw.concat(fe);
+  if(range==="sql") return sq;
+  if(range==="mix") return sw.concat(fe,sq);
   return sw;
 }
+const RANGE_NAME={swift:"Swift文法",fe:"基本情報(FE)",sql:"SQL",mix:"ミックス"};
 let rangeWired=false;
 function setupRangeToggle(){
   if(!rangeWired){
@@ -665,7 +673,7 @@ function updateRangeUI(){
     b.classList.toggle("on", v===selectedCount);
   });
   const pool=rangePool(selectedRange);
-  const name={swift:"Swift文法",fe:"基本情報(FE)",mix:"ミックス"}[selectedRange];
+  const name=RANGE_NAME[selectedRange];
   $("rangeInfo").textContent = `${name}：全${pool.length}問から${wantCount(pool.length)}問を出題`;
 }
 
