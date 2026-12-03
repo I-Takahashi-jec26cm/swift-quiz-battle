@@ -249,6 +249,7 @@
         <button data-range="fe">基本情報</button>
         <button data-range="sql">DB</button>
         <button data-range="dbx">DB想定</button>
+        <button data-range="dbr">DB復習</button>
         <button data-range="android">Android</button>
         <button data-range="mix">ミックス</button>
         <button data-range="weak">🔥苦手</button>
@@ -267,6 +268,7 @@
         <button data-cat="fe">基本情報</button>
         <button data-cat="sql">DB</button>
         <button data-cat="dbx">DB想定</button>
+        <button data-cat="dbr">DB復習</button>
         <button data-cat="android">Android</button>
       </div>
       <p class="muted" id="pInfo" style="margin:8px 0 0;font-size:.72rem"></p>
@@ -327,6 +329,7 @@
           <button data-range="fe">基本情報</button>
           <button data-range="sql">DB</button>
           <button data-range="dbx">DB想定</button>
+          <button data-range="dbr">DB復習</button>
           <button data-range="android">Android</button>
           <button data-range="mix">ミックス</button>
         </div>
@@ -427,6 +430,7 @@
 <script src="sql-questions.js"></script>
 <script src="android-questions.js"></script>
 <script src="dbx-questions.js"></script>
+<script src="dbr-questions.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
@@ -510,6 +514,7 @@ const FE_QUESTIONS = (typeof window!=="undefined" && window.FE_QUESTIONS) ? wind
 const SQL_QUESTIONS = (typeof window!=="undefined" && window.SQL_QUESTIONS) ? window.SQL_QUESTIONS : [];
 const ANDROID_QUESTIONS = (typeof window!=="undefined" && window.ANDROID_QUESTIONS) ? window.ANDROID_QUESTIONS : [];
 const DBX_QUESTIONS = (typeof window!=="undefined" && window.DBX_QUESTIONS) ? window.DBX_QUESTIONS : [];
+const DBR_QUESTIONS = (typeof window!=="undefined" && window.DBR_QUESTIONS) ? window.DBR_QUESTIONS : [];
 function getQ(tok){
   if(tok==null) return null;
   if(typeof tok==="number") return QUESTIONS[tok];           // 旧形式(数値index)にも対応
@@ -517,6 +522,7 @@ function getQ(tok){
   if(tok[0]==="q") return SQL_QUESTIONS[+tok.slice(1)];
   if(tok[0]==="a") return ANDROID_QUESTIONS[+tok.slice(1)];
   if(tok[0]==="x") return DBX_QUESTIONS[+tok.slice(1)];
+  if(tok[0]==="y") return DBR_QUESTIONS[+tok.slice(1)];
   if(tok[0]==="s") return QUESTIONS[+tok.slice(1)];
   return QUESTIONS[+tok];
 }
@@ -782,21 +788,23 @@ function rangePool(range){
   const sq = SQL_QUESTIONS.map((_,i)=>"q"+i);
   const an = ANDROID_QUESTIONS.map((_,i)=>"a"+i);
   const dx = DBX_QUESTIONS.map((_,i)=>"x"+i);
+  const dy = DBR_QUESTIONS.map((_,i)=>"y"+i);
   if(range==="fe") return fe;
   if(range==="sql") return sq;
   if(range==="android") return an;
   if(range==="dbx") return dx;
+  if(range==="dbr") return dy;
   if(range==="weak") return weakPool();
-  if(range==="mix") return sw.concat(fe,sq,an,dx);
+  if(range==="mix") return sw.concat(fe,sq,an,dx,dy);
   return sw;
 }
 function weakPool(cat){
   if(!account || !account.data.mastery) return [];
-  const pre={swift:"s",fe:"f",sql:"q",android:"a",dbx:"x"}[cat];
+  const pre={swift:"s",fe:"f",sql:"q",android:"a",dbx:"x",dbr:"y"}[cat];
   return Object.keys(account.data.mastery).filter(t=>account.data.mastery[t]==="weak" && (!pre || t[0]===pre));
 }
 function stripTags(s){ return String(s).replace(/<[^>]+>/g,"").replace(/&quot;/g,'"').replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&").replace(/&nbsp;/g," "); }
-const RANGE_NAME={swift:"Swift文法",fe:"基本情報(FE)",sql:"データベース",android:"Android",dbx:"データベース想定問題",weak:"苦手",mix:"ミックス"};
+const RANGE_NAME={swift:"Swift文法",fe:"基本情報(FE)",sql:"データベース",android:"Android",dbx:"データベース想定問題",dbr:"データベース復習テスト",weak:"苦手",mix:"ミックス"};
 let rangeWired=false;
 function setupRangeToggle(){
   if(!rangeWired){
@@ -1341,7 +1349,7 @@ function saveBattle(score, won){
 /* 記録ページ */
 function renderMyPage(){
   const d=account.data||{};
-  const total=QUESTIONS.length+FE_QUESTIONS.length+SQL_QUESTIONS.length+ANDROID_QUESTIONS.length+DBX_QUESTIONS.length;
+  const total=QUESTIONS.length+FE_QUESTIONS.length+SQL_QUESTIONS.length+ANDROID_QUESTIONS.length+DBX_QUESTIONS.length+DBR_QUESTIONS.length;
   const m=d.mastery||{};
   const mastered=Object.values(m).filter(v=>v==="mastered").length;
   const weak=Object.values(m).filter(v=>v==="weak").length;
